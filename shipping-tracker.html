@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>船期查询中心 — 开船时间一站式查询</title>
+<style>
+  :root {
+    --bg: #f0f2f5;
+    --card-bg: #ffffff;
+    --primary: #1a73e8;
+    --primary-hover: #1557b0;
+    --text: #1f2937;
+    --text-secondary: #6b7280;
+    --border: #e5e7eb;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.08);
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #1a73e8 100%);
+    color: #fff;
+    padding: 32px 24px 36px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    margin-top: 8px;
+    font-size: 15px;
+    opacity: 0.85;
+  }
+
+  /* Container */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* Search bar */
+  .search-bar {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 24px;
+    margin-top: -24px;
+    position: relative;
+    z-index: 2;
+  }
+  .search-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .search-row input {
+    flex: 1;
+    min-width: 240px;
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-row input:focus {
+    border-color: var(--primary);
+  }
+  .search-row input::placeholder {
+    color: #9ca3af;
+  }
+  .search-row select {
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    min-width: 180px;
+    outline: none;
+  }
+  .search-row select:focus {
+    border-color: var(--primary);
+  }
+  .btn-search {
+    padding: 12px 28px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--primary);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .btn-search:hover {
+    background: var(--primary-hover);
+  }
+
+  /* Quick tags */
+  .quick-tags {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .quick-tags .label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .quick-tags .tag {
+    padding: 4px 14px;
+    font-size: 13px;
+    border-radius: 20px;
+    background: #e8f0fe;
+    color: var(--primary);
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .quick-tags .tag:hover {
+    background: #d2e3fc;
+  }
+
+  /* Hint */
+  .hint {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .hint strong {
+    color: var(--primary);
+  }
+
+  /* Carrier grid */
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 36px 0 16px;
+    color: var(--text);
+  }
+  .carrier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .carrier-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .carrier-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+  .carrier-card .logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .carrier-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .carrier-card .code {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .carrier-card .link-hint {
+    font-size: 12px;
+    color: var(--primary);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .carrier-card:hover .link-hint {
+    opacity: 1;
+  }
+  .carrier-card .badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #e8f0fe;
+    color: var(--primary);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+
+  /* Color palette for logos */
+  .logo-msc     { background: #ffc72c; color: #000 !important; }
+  .logo-cosco   { background: #003f8e; }
+  .logo-one     { background: #e6007e; }
+  .logo-cma     { background: #e30613; }
+  .logo-eg      { background: #1d6f42; }
+  .logo-msk     { background: #42b0e4; }
+  .logo-zim     { background: #1b2a4a; }
+  .logo-oocl    { background: #ed1c24; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f2937;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .header h1 { font-size: 22px; }
+    .search-row { flex-direction: column; }
+    .search-row input, .search-row select, .btn-search { width: 100%; }
+    .carrier-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  }
+
+  /* Dark mode */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111827;
+      --card-bg: #1f2937;
+      --text: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border: #374151;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .quick-tags .tag { background: #1e3a5f; }
+    .search-row input, .search-row select {
+      background: #374151;
+      color: #f3f4f6;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⛴ 船期查询中心</h1>
+  <p>输入订舱号，一键跳转船公司官网查询开船时间（ETD）</p>
+</div>
+
+<div class="container">
+  <!-- Search bar -->
+  <div class="search-bar">
+    <div class="search-row">
+      <input type="text" id="bookingNo" placeholder="请输入订舱号 / 提单号 / 柜号…" autofocus>
+      <select id="carrierSelect">
+        <option value="">— 请选择船公司 —</option>
+      </select>
+      <button class="btn-search" onclick="doSearch()">🔍 跳转查询</button>
+    </div>
+    <div class="quick-tags">
+      <span class="label">快捷跳转：</span>
+    </div>
+    <div class="hint">
+      💡 输入订舱号并选择船公司后，将<strong>跳转至船公司官网查询页</strong>，在新页面中粘贴订舱号即可查看开船时间（ETD）、船名航次、截关时间等详细信息。
+    </div>
+  </div>
+
+  <!-- Carrier cards -->
+  <h2 class="section-title">全部船公司查询入口</h2>
+  <div class="carrier-grid" id="carrierGrid"></div>
+
+  <div class="footer">
+    <p>船期查询中心 — 聚合查询 · 纯前端 · 无后端 · 可自行部署在任何静态服务器上</p>
+    <p style="margin-top:4px">数据均来自各船公司官方网站，本页面仅提供跳转入口</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== 船公司数据 ======
+const CARRIERS = [
+  {
+    id: 'msc',
+    name: '地中海航运',
+    code: 'MSC',
+    url: 'https://www.msc.com/zh/track-a-shipment',
+    logoClass: 'logo-msc',
+    initials: 'MSC',
+    searchType: 'booking',
+    tips: '支持提单号(B/L)、订舱号、柜号查询。页面加载后输入编号并点击搜索即可查看船期。'
+  },
+  {
+    id: 'cosco',
+    name: '中远海运',
+    code: 'COSCO',
+    url: 'https://elines.coscoshipping.com/ebusiness/cargoTracking',
+    logoClass: 'logo-cosco',
+    initials: 'COS',
+    searchType: 'booking',
+    tips: '支持提单号、订舱号、集装箱号查询。进入页面后选择查询方式并输入对应编号。'
+  },
+  {
+    id: 'one',
+    name: '海洋网联船务',
+    code: 'ONE',
+    url: 'https://ecomm.one-line.com/ecom/CUP_HOM_3301.do?sessLocale=zh',
+    logoClass: 'logo-one',
+    initials: 'ONE',
+    searchType: 'booking',
+    tips: '支持提单号(B/L)、订舱号、柜号查询。需登录，也可使用中国官网首页的公开追踪入口。'
+  },
+  {
+    id: 'cma',
+    name: '达飞轮船',
+    code: 'CMA-CGM',
+    url: 'https://www.cma-cgm.com/ebusiness/tracking/search',
+    logoClass: 'logo-cma',
+    initials: 'CMA',
+    searchType: 'booking',
+    tips: '支持提单号、订舱号、柜号查询。主页即可输入编号查询，无需登录。'
+  },
+  {
+    id: 'evergreen',
+    name: '长荣海运',
+    code: 'EVERGREEN',
+    url: 'https://www.evergreen-shipping.cn/servlet/TDB1_CargoTracking.do',
+    logoClass: 'logo-eg',
+    initials: 'EVG',
+    searchType: 'booking',
+    tips: '支持提单号、柜号查询（订舱号查询仅限特定地区）。中国官网可直接使用。'
+  },
+  {
+    id: 'maersk',
+    name: '马士基航运',
+    code: 'MAERSK',
+    url: 'https://www.maersk.com.cn/',
+    logoClass: 'logo-msk',
+    initials: 'MSK',
+    searchType: 'booking',
+    tips: '支持提单号(B/L)、订舱号、柜号查询。直接输入编号即可追踪，体验流畅。'
+  },
+  {
+    id: 'zim',
+    name: '以星航运',
+    code: 'ZIM',
+    url: 'https://www.zimchina.com/',
+    logoClass: 'logo-zim',
+    initials: 'ZIM',
+    searchType: 'booking',
+    tips: '支持提单号、订舱号、柜号查询。页面简洁，输入编号点击 Track 即可。'
+  },
+  {
+    id: 'oocl',
+    name: '东方海外',
+    code: 'OOCL',
+    url: 'https://www.oocl.com/schi/ourservices/eservices/cargotracking',
+    logoClass: 'logo-oocl',
+    initials: 'OOC',
+    searchType: 'booking',
+    tips: '支持提单号、订舱号、柜号查询。可选择查询类型，中文界面友好。'
+  }
+];
+
+// ====== 初始化 ======
+function init() {
+  // 填充下拉框
+  const select = document.getElementById('carrierSelect');
+  CARRIERS.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = `${c.code} — ${c.name}`;
+    select.appendChild(opt);
+  });
+
+  // 渲染卡片
+  renderCards();
+
+  // 快捷标签
+  renderQuickTags();
+
+  // 回车键搜索
+  document.getElementById('bookingNo').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doSearch();
+  });
+}
+
+function renderCards() {
+  const grid = document.getElementById('carrierGrid');
+  grid.innerHTML = CARRIERS.map(c => `
+    <div class="carrier-card" onclick="goToCarrier('${c.id}')" title="${c.tips}">
+      <div class="logo ${c.logoClass}">${c.initials}</div>
+      <h3>${c.name}</h3>
+      <div class="code">${c.code}</div>
+      <div class="link-hint">点击跳转官网查询 →</div>
+      ${c.searchType === 'schedule' ? '<div class="badge">船期表</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderQuickTags() {
+  const container = document.querySelector('.quick-tags');
+  // 保留 label span
+  container.querySelectorAll('.tag').forEach(el => el.remove());
+  CARRIERS.slice(0, 6).forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'tag';
+    btn.textContent = c.code;
+    btn.onclick = () => goToCarrier(c.id);
+    container.appendChild(btn);
+  });
+  const more = document.createElement('button');
+  more.className = 'tag';
+  more.textContent = '更多…';
+  more.onclick = () => document.querySelector('.section-title').scrollIntoView({ behavior: 'smooth' });
+  container.appendChild(more);
+}
+
+// ====== 搜索逻辑 ======
+function doSearch() {
+  const bookingNo = document.getElementById('bookingNo').value.trim();
+  const carrierId = document.getElementById('carrierSelect').value;
+
+  if (!bookingNo) {
+    showToast('⚠️ 请先输入订舱号 / 提单号');
+    return;
+  }
+
+  if (carrierId) {
+    // 选了具体船公司 → 直接跳转
+    goToCarrier(carrierId, bookingNo);
+  } else {
+    // 没选船公司 → 提示
+    showToast('⚠️ 请先选择船公司，或点击下方卡片直接跳转');
+  }
+}
+
+function goToCarrier(carrierId, bookingNo) {
+  const carrier = CARRIERS.find(c => c.id === carrierId);
+  if (!carrier) return;
+
+  // 尝试复制订舱号到剪贴板
+  if (bookingNo) {
+    try {
+      navigator.clipboard.writeText(bookingNo).then(() => {
+        showToast(`✅ 订舱号「${bookingNo}」已复制到剪贴板，即将跳转 ${carrier.code} 查询页面`);
+      }).catch(() => {
+        showToast(`🔄 即将跳转 ${carrier.code} 查询页面，请在新页面中粘贴订舱号`);
+      });
+    } catch(e) {
+      showToast(`🔄 即将跳转 ${carrier.code} 查询页面`);
+    }
+    // 短暂延迟让用户看到提示
+    setTimeout(() => {
+      window.open(carrier.url, '_blank');
+    }, 800);
+  } else {
+    window.open(carrier.url, '_blank');
+  }
+}
+
+// ====== Toast ======
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ====== 启动 ======
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
